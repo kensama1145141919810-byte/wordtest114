@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>日语单词答题刷题器 11-16课</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei", "PingFang SC", sans-serif;}
+body{background:#f2f5f9;padding:16px;max-width:720px;margin:0 auto;min-height:100vh;}
+.title-box{text-align:center;margin-bottom:16px;}
+h1{font-size:22px;color:#222;margin-bottom:6px;}
+.info-text{color:#666;font-size:14px}
+.ctrl-wrap{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;}
+select, button, input{font-size:16px;padding:10px;border-radius:8px;border:1px solid #d0d8e3;}
+select{flex:1;min-width:120px;}
+button{background:#3688e8;color:#fff;border:none;cursor:pointer;}
+button:active{opacity:0.85}
+#resetBtn{background:#555}
+#checkBtn{background:#22aa77}
+#wrongMark{background:#e65555}
+.card{background:#fff;border-radius:14px;padding:28px 16px;box-shadow:0 2px 10px #e1e7f0;}
+.question{font-size:30px;text-align:center;margin-bottom:24px;color:#111;min-height:40px;}
+.input-area{width:100%;padding:14px;font-size:18px;margin-bottom:16px;outline:none;border:2px solid #dde4f0;}
+.input-area:focus{border-color:#3688e8}
+.answer-result{text-align:center;font-size:20px;margin:12px 0;min-height:28px;font-weight:bold;}
+.right{color:#009944}
+.wrong{color:#dd3333}
+.btns-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px;}
+.stat-row{margin-top:20px;padding-top:12px;border-top:1px solid #eee;color:#555;font-size:15px;display:flex;justify-content:space-between;}
+</style>
+</head>
+<body>
+<div class="title-box">
+    <h1>日语单词在线答题（11~16课）</h1>
+    <div class="info-text">进度：<span id="curNum">0</span>/<span id="totalNum">0</span>｜错题数：<span id="wrongTotal">0</span></div>
+</div>
+
+<div class="ctrl-wrap">
+    <select id="unitSel">
+        <option value="all">全部单词</option>
+        <option value="11">第11课</option>
+        <option value="12">第12课</option>
+        <option value="13">第13课</option>
+        <option value="14">第14课</option>
+        <option value="15">第15课</option>
+        <option value="16">第16课</option>
+        <option value="gairai">仅外来语</option>
+    </select>
+    <select id="modeSel">
+        <option value="zh2ja">看中文 写日语</option>
+        <option value="ja2zh">看日语 写中文</option>
+    </select>
+    <button id="resetBtn">重新打乱</button>
+</div>
+
+<div class="card">
+    <div class="question" id="qText">点击【重新打乱】开始答题</div>
+    <input class="input-area" id="userInput" placeholder="在这里输入你的答案..." autocomplete="off">
+    <div class="answer-result" id="resultTip"></div>
+    <div class="btns-row">
+        <button id="prev">上一题</button>
+        <button id="checkBtn">核对答案</button>
+        <button id="next">下一题</button>
+        <button id="wrongMark">标记错题</button>
+    </div>
+</div>
+
+<script>
+const wordList = [
+//11普通
+{unit:"11",zh:"吉田",ja:"吉田（よしだ）"},
+{unit:"11",zh:"料理，烹饪",ja:"料理（りょうり）"},
+{unit:"11",zh:"会，能",ja:"できます"},
+{unit:"11",zh:"完全（后接否定）",ja:"全然（ぜんぜん）"},
+{unit:"11",zh:"不",ja:"いいえ"},
+{unit:"11",zh:"不会，不能",ja:"できません"},
+{unit:"11",zh:"什么样的",ja:"どんな"},
+{unit:"11",zh:"音乐",ja:"音楽（おんがく）"},
+{unit:"11",zh:"喜欢",ja:"好き（すき）"},
+{unit:"11",zh:"等等",ja:"など"},
+{unit:"11",zh:"长岛（人名）",ja:"長島（ながしま）"},
+{unit:"11",zh:"明白，懂",ja:"分かります（わかります）"},
+{unit:"11",zh:"嗯，是的",ja:"ええ"},
+{unit:"11",zh:"大学",ja:"大学（だいがく）"},
+{unit:"11",zh:"学习了",ja:"習いました（ならいました）"},
+{unit:"11",zh:"因为",ja:"から"},
+{unit:"11",zh:"一点，稍微",ja:"少し（すこし）"},
+{unit:"11",zh:"小野（人名）",ja:"小野（おの）"},
+{unit:"11",zh:"经常",ja:"よく"},
+{unit:"11",zh:"听",ja:"聞きます（ききます）"},
+{unit:"11",zh:"家",ja:"家（いえ）"},
+{unit:"11",zh:"CD",ja:"CD"},
+{unit:"11",zh:"然后",ja:"そして"},
+{unit:"11",zh:"偶尔",ja:"たまに"},
+{unit:"11",zh:"去",ja:"行きます（いきます）"},
+//11外来语
+{unit:"gairai",zh:"卡拉OK",ja:"カラオケ"},
+{unit:"gairai",zh:"摇滚",ja:"ロック"},
+{unit:"gairai",zh:"流行音乐",ja:"ポップス"},
+{unit:"gairai",zh:"古典音乐",ja:"クラシック"},
+{unit:"gairai",zh:"钢琴",ja:"ピアノ"},
+{unit:"gairai",zh:"西班牙语",ja:"スペイン語"},
+{unit:"gairai",zh:"体育，运动",ja:"スポーツ"},
+{unit:"gairai",zh:"游泳",ja:"スイミング"},
+{unit:"gairai",zh:"高尔夫球",ja:"ゴルフ"},
+{unit:"gairai",zh:"计算机，电脑",ja:"コンピュータ"},
+{unit:"gairai",zh:"玫瑰",ja:"バラ"},
+{unit:"gairai",zh:"演唱会",ja:"コンサート"},
+//12普通
+{unit:"12",zh:"北京",ja:"北京（ぺきん）"},
+{unit:"12",zh:"东京",ja:"東京（とうきょう）"},
+{unit:"12",zh:"比",ja:"より"},
+{unit:"12",zh:"冷的",ja:"寒い（さむい）"},
+{unit:"12",zh:"吗",ja:"ですか"},
+{unit:"12",zh:"冬天",ja:"冬（ふゆ）"},
+{unit:"12",zh:"……得多",ja:"ずっと"},
+{unit:"12",zh:"日语",ja:"日本語（にほんご）"},
+{unit:"12",zh:"英语",ja:"英語（えいご）"},
+{unit:"12",zh:"哪个",ja:"どちら"},
+{unit:"12",zh:"难",ja:"難しい（むずかしい）"},
+{unit:"12",zh:"……一方更……",ja:"ほうが"},
+{unit:"12",zh:"森（人名）",ja:"森（もり）"},
+{unit:"12",zh:"网球",ja:"テニス"},
+{unit:"12",zh:"擅长，厉害",ja:"上手（じょうず）"},
+{unit:"12",zh:"呢",ja:"ですね"},
+{unit:"12",zh:"不如……",ja:"ほど"},
+{unit:"12",zh:"不是",ja:"ではありません"},
+{unit:"12",zh:"季节",ja:"季節（きせつ）"},
+{unit:"12",zh:"在....中",ja:"中（なか）"},
+{unit:"12",zh:"什么时候",ja:"いつ"},
+{unit:"12",zh:"最",ja:"いちばん"},
+{unit:"12",zh:"我",ja:"わたしは"},
+{unit:"12",zh:"春天",ja:"春（はる）"},
+//12外来语
+{unit:"gairai",zh:"梨",ja:"ナシ"},
+{unit:"gairai",zh:"香蕉",ja:"バナナ"},
+{unit:"gairai",zh:"橘子",ja:"ミカン"},
+{unit:"gairai",zh:"果汁",ja:"ジュース"},
+{unit:"gairai",zh:"班级",ja:"クラス"},
+{unit:"gairai",zh:"珠穆朗玛峰",ja:"チョモランマ"},
+{unit:"gairai",zh:"乌龙茶",ja:"ウーロンちゃ"},
+{unit:"gairai",zh:"茉莉花茶",ja:"ジャスミンちゃ"},
+//13普通
+{unit:"13",zh:"不好意思，打扰了",ja:"すみません"},
+{unit:"13",zh:"明信片",ja:"はがき"},
+{unit:"13",zh:"5张",ja:"5枚（ごまい）"},
+{unit:"13",zh:"请给我",ja:"ください"},
+{unit:"13",zh:"好的",ja:"はい"},
+{unit:"13",zh:"250日元",ja:"250円（にひゃくごじゅうえん）"},
+{unit:"13",zh:"是",ja:"です"},
+{unit:"13",zh:"电影",ja:"映画（えいが）"},
+{unit:"13",zh:"看",ja:"見ます（みます）"},
+{unit:"13",zh:"1个月",ja:"1か月（いっかげつ）"},
+{unit:"13",zh:"2次",ja:"2回（にかい）"},
+{unit:"13",zh:"大约",ja:"ぐらい"},
+{unit:"13",zh:"公司",ja:"会社（かいしゃ）"},
+{unit:"13",zh:"到",ja:"まで"},
+{unit:"13",zh:"多久，多少",ja:"どのぐらい"},
+{unit:"13",zh:"花费（时间/金钱）",ja:"かかります"},
+{unit:"13",zh:"电车",ja:"電車（でんしゃ）"},
+{unit:"13",zh:"昨天",ja:"昨日（きのう）"},
+{unit:"13",zh:"什么",ja:"何（なに）"},
+{unit:"13",zh:"做了",ja:"しました"},
+{unit:"13",zh:"新宿（地名）",ja:"新宿（しんじゅく）"},
+{unit:"13",zh:"去看",ja:"見に行きました"},
+//13外来语
+{unit:"gairai",zh:"香烟",ja:"タバコ"},
+{unit:"gairai",zh:"车库，汽车房",ja:"ガレージ"},
+{unit:"gairai",zh:"啤酒",ja:"ビール"},
+{unit:"gairai",zh:"保龄球",ja:"ボーリング"},
+//14普通
+{unit:"14",zh:"今天",ja:"今日（きょう）"},
+{unit:"14",zh:"下午",ja:"午後（ごご）"},
+{unit:"14",zh:"做",ja:"します"},
+{unit:"14",zh:"图书馆",ja:"図書館（としょかん）"},
+{unit:"14",zh:"去",ja:"行って（いって）"},
+{unit:"14",zh:"学习",ja:"勉強（べんきょう）"},
+{unit:"14",zh:"然后",ja:"それから"},
+{unit:"14",zh:"回家",ja:"帰って（かえって）"},
+{unit:"14",zh:"信",ja:"手紙（てがみ）"},
+{unit:"14",zh:"写",ja:"書きます（かきます）"},
+{unit:"14",zh:"出门",ja:"出かけます（でかけます）"},
+{unit:"14",zh:"午饭",ja:"昼ご飯（ひるごはん）"},
+{unit:"14",zh:"吃",ja:"食べて（たべて）"},
+{unit:"14",zh:"这个",ja:"この"},
+{unit:"14",zh:"行李，包裹",ja:"荷物（にもつ）"},
+{unit:"14",zh:"中国",ja:"中国（ちゅうごく）"},
+{unit:"14",zh:"寄",ja:"送って（おくって）"},
+{unit:"14",zh:"海运",ja:"船便（ふなびん）"},
+{unit:"14",zh:"空运",ja:"航空便（こうくうびん）"},
+{unit:"14",zh:"麻烦你了，请帮我",ja:"お願いします（おねがいします）"},
+{unit:"14",zh:"公交车",ja:"バス"},
+{unit:"14",zh:"车站前",ja:"駅前（えきまえ）"},
+{unit:"14",zh:"经过，通过",ja:"通ります（とおります）"},
+//14外来语
+{unit:"gairai",zh:"百货商店",ja:"デパート"},
+{unit:"gairai",zh:"户外烧烤",ja:"バーベキュー"},
+{unit:"gairai",zh:"复印",ja:"コピー"},
+//15普通
+{unit:"15",zh:"喂",ja:"もしもし"},
+{unit:"15",zh:"森先生/森小姐",ja:"森さん（もりさん）"},
+{unit:"15",zh:"现在",ja:"今（いま）"},
+{unit:"15",zh:"哪里",ja:"どこ"},
+{unit:"15",zh:"市政府",ja:"市役所（しやくしょ）"},
+{unit:"15",zh:"前面",ja:"前（まえ）"},
+{unit:"15",zh:"走路，步行",ja:"歩く（あるく）"},
+{unit:"15",zh:"不好意思、打扰了",ja:"すみません"},
+{unit:"15",zh:"这个",ja:"この"},
+{unit:"15",zh:"字典，词典",ja:"辞書（じしょ）"},
+{unit:"15",zh:"借（借入）",ja:"借りる（かりる）"},
+{unit:"15",zh:"不（委婉否定）",ja:"いえ"},
+{unit:"15",zh:"稍微、有点（为难）",ja:"ちょっと"},
+{unit:"15",zh:"使用，用",ja:"使う（つかう）"},
+{unit:"15",zh:"这里",ja:"ここ"},
+{unit:"15",zh:"坐",ja:"座る（すわる）"},
+{unit:"15",zh:"嗯、可以",ja:"ええ"},
+{unit:"15",zh:"请",ja:"どうぞ"},
+{unit:"15",zh:"手机",ja:"携帯電話（けいたいでんわ）"},
+{unit:"15",zh:"接下来、今后",ja:"これから"},
+{unit:"15",zh:"心思、精神、留意",ja:"気（き）"},
+{unit:"15",zh:"留心、附上",ja:"つける"},
+//15外来语
+{unit:"gairai",zh:"小船，小艇",ja:"ボート"},
+{unit:"gairai",zh:"长椅，长凳",ja:"ベンチ"},
+{unit:"gairai",zh:"空调",ja:"エアコン"},
+//16普通
+{unit:"16",zh:"什么样的人",ja:"どんな人（ひと）"},
+{unit:"16",zh:"个子高",ja:"背が高い（せがたかい）"},
+{unit:"16",zh:"腿长",ja:"脚が長い（あしがながい）"},
+{unit:"16",zh:"帅气的人",ja:"ハンサムな人（ひと）"},
+{unit:"16",zh:"日本",ja:"日本（にほん）"},
+{unit:"16",zh:"怎么样",ja:"どうですか"},
+{unit:"16",zh:"街道",ja:"町（まち）"},
+{unit:"16",zh:"干净漂亮",ja:"きれい"},
+{unit:"16",zh:"安全",ja:"安全（あんぜん）"},
+{unit:"16",zh:"东西贵",ja:"物が高い（ものがたかい）"},
+{unit:"16",zh:"史密斯先生",ja:"スミスさん"},
+{unit:"16",zh:"公司职员",ja:"社員（しゃいん）"},
+{unit:"16",zh:"旅行社",ja:"旅行会社（りょこうがいしゃ）"},
+{unit:"16",zh:"营业部",ja:"営業部（えいぎょうぶ）"},
+{unit:"16",zh:"部长",ja:"部長（ぶちょう）"},
+{unit:"16",zh:"长岛先生",ja:"長島さん（ながしまさん）"},
+{unit:"16",zh:"居住",ja:"住む（すむ）"},
+{unit:"16",zh:"家人",ja:"家族（かぞく）"},
+{unit:"16",zh:"一起",ja:"いっしょに"},
+{unit:"16",zh:"涩谷",ja:"渋谷（しぶや）"},
+//16外来语
+{unit:"gairai",zh:"领带",ja:"ネクタイ"},
+{unit:"gairai",zh:"设计、设计图",ja:"デザイン"},
+{unit:"gairai",zh:"独特",ja:"ユニーク"},
+{unit:"gairai",zh:"身份证",ja:"アイディーカード"},
+{unit:"gairai",zh:"服务",ja:"サービス"},
+{unit:"gairai",zh:"圣诞树",ja:"クリスマスツリー"},
+{unit:"gairai",zh:"澳大利亚人",ja:"オーストラリアじん"},
+];
+
+//全局变量
+let filterWords = [];
+let curIdx = 0;
+let wrongArr = [];
+const qText = document.getElementById('qText');
+const userInput = document.getElementById('userInput');
+const resultTip = document.getElementById('resultTip');
+const curNumDom = document.getElementById('curNum');
+const totalDom = document.getElementById('totalNum');
+const wrongDom = document.getElementById('wrongTotal');
+const unitSel = document.getElementById('unitSel');
+const modeSel = document.getElementById('modeSel');
+
+//打乱数组
+function shuffle(arr){
+    let a = [...arr];
+    for(let i=a.length-1;i>0;i--){
+        let j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+}
+
+//筛选词汇
+function loadWords(){
+    const val = unitSel.value;
+    filterWords = wordList.filter(item=>{
+        if(val==='all') return true;
+        if(val==='gairai') return item.unit==='gairai';
+        return item.unit === val;
+    })
+    filterWords = shuffle(filterWords);
+    curIdx = 0;
+    render();
+}
+
+//渲染题目
+function render(){
+    userInput.value = '';
+    resultTip.textContent = '';
+    resultTip.className = 'answer-result';
+    const total = filterWords.length;
+    totalDom.innerText = total;
+    if(total===0){
+        qText.innerText = "当前分类无单词";
+        return;
+    }
+    curNumDom.innerText = curIdx+1;
+    const item = filterWords[curIdx];
+    if(modeSel.value === 'zh2ja'){
+        qText.innerText = item.zh;
+    }else{
+        qText.innerText = item.ja;
+    }
+}
+
+//核对答案
+document.getElementById('checkBtn').onclick = function(){
+    if(filterWords.length===0) return;
+    const item = filterWords[curIdx];
+    let rightAns;
+    if(modeSel.value === 'zh2ja'){
+        rightAns = item.ja;
+    }else{
+        rightAns = item.zh;
+    }
+    const inputVal = userInput.value.trim();
+    if(inputVal === rightAns){
+        resultTip.innerText = "✅ 回答正确！";
+        resultTip.className = "answer-result right";
+    }else{
+        resultTip.innerText = `❌ 错误，标准答案：${rightAns}`;
+        resultTip.className = "answer-result wrong";
+    }
+}
+
+//上一题
+document.getElementById('prev').onclick = function(){
+    if(filterWords.length===0) return;
+    curIdx = curIdx -1;
+    if(curIdx<0) curIdx = filterWords.length-1;
+    render();
+}
+//下一题
+document.getElementById('next').onclick = function(){
+    if(filterWords.length===0) return;
+    curIdx = curIdx +1;
+    if(curIdx >= filterWords.length) curIdx = 0;
+    render();
+}
+//标记错题
+document.getElementById('wrongMark').onclick = function(){
+    const word = filterWords[curIdx];
+    if(!wrongArr.find(w=>w.zh===word.zh&&w.ja===word.ja)){
+        wrongArr.push(word);
+        wrongDom.innerText = wrongArr.length;
+    }
+}
+//重新打乱
+document.getElementById('resetBtn').onclick = loadWords;
+//切换筛选自动刷新
+unitSel.onchange = loadWords;
+modeSel.onchange = loadWords;
+//初始化
+loadWords();
+</script>
+</body>
+</html>
